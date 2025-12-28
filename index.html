@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Geospatial Traffic Flow Visualization</title>
+    
+    <!-- Leaflet.js CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading">
+        <div class="loader"></div>
+        <div class="loading-text">Loading Traffic Data...</div>
+    </div>
+    
+    <div id="app">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <div class="logo-icon">🚦</div>
+                <h1>Traffic<span>Flow</span> 3D</h1>
+            </div>
+            
+            <div class="header-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="total-roads">--</div>
+                    <div class="stat-label">Road Segments</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avg-speed">--</div>
+                    <div class="stat-label">Avg Speed (km/h)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="congestion-pct">--</div>
+                    <div class="stat-label">Congestion</div>
+                </div>
+            </div>
+            
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="3d">3D View</button>
+                <button class="view-btn" data-view="2d">2D View</button>
+                <button class="view-btn" data-view="heatmap">Heatmap</button>
+            </div>
+        </header>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <!-- Time Control Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-icon">⏱</div>
+                    <span class="panel-title">Time Control</span>
+                </div>
+                
+                <div class="time-display">
+                    <div class="current-time" id="current-time">08:00</div>
+                    <div class="current-date" id="current-date">Traffic Simulation</div>
+                </div>
+                
+                <div class="time-slider-container">
+                    <input type="range" class="time-slider" id="time-slider" min="0" max="23" value="8" step="1">
+                    <div class="time-labels">
+                        <span>00:00</span>
+                        <span>12:00</span>
+                        <span>23:00</span>
+                    </div>
+                </div>
+                
+                <div class="play-controls">
+                    <button class="control-btn" id="play-back" title="Step Backward">⏪</button>
+                    <button class="control-btn" id="play-pause" title="Play/Pause">▶</button>
+                    <button class="control-btn" id="play-forward" title="Step Forward">⏩</button>
+                </div>
+            </div>
+            
+            <!-- Traffic Levels Legend -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-icon">📊</div>
+                    <span class="panel-title">Traffic Levels</span>
+                </div>
+                
+                <div class="legend-items">
+                    <div class="legend-item" data-level="free">
+                        <div class="legend-color free"></div>
+                        <div class="legend-text">
+                            <div class="legend-label">Free Flow</div>
+                            <div class="legend-range">&gt; 60 km/h</div>
+                        </div>
+                    </div>
+                    <div class="legend-item" data-level="moderate">
+                        <div class="legend-color moderate"></div>
+                        <div class="legend-text">
+                            <div class="legend-label">Moderate</div>
+                            <div class="legend-range">40-60 km/h</div>
+                        </div>
+                    </div>
+                    <div class="legend-item" data-level="heavy">
+                        <div class="legend-color heavy"></div>
+                        <div class="legend-text">
+                            <div class="legend-label">Heavy</div>
+                            <div class="legend-range">20-40 km/h</div>
+                        </div>
+                    </div>
+                    <div class="legend-item" data-level="severe">
+                        <div class="legend-color severe"></div>
+                        <div class="legend-text">
+                            <div class="legend-label">Severe</div>
+                            <div class="legend-range">&lt; 20 km/h</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Road Info Panel -->
+            <div class="panel road-info" id="road-info">
+                <div class="panel-header">
+                    <div class="panel-icon">🛣</div>
+                    <span class="panel-title">Road Details</span>
+                </div>
+                
+                <div class="road-card">
+                    <div class="road-name" id="road-name">Select a road segment</div>
+                    <div class="road-stats">
+                        <div class="road-stat">
+                            <div class="road-stat-value" id="road-speed">--</div>
+                            <div class="road-stat-label">Speed (km/h)</div>
+                        </div>
+                        <div class="road-stat">
+                            <div class="road-stat-value" id="road-volume">--</div>
+                            <div class="road-stat-label">Volume</div>
+                        </div>
+                        <div class="road-stat">
+                            <div class="road-stat-value" id="road-length">--</div>
+                            <div class="road-stat-label">Length (km)</div>
+                        </div>
+                        <div class="road-stat">
+                            <div class="road-stat-value" id="road-delay">--</div>
+                            <div class="road-stat-label">Delay (min)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Map Container -->
+        <div class="map-container">
+            <div id="map"></div>
+            <canvas id="three-canvas"></canvas>
+        </div>
+        
+        <!-- Timeline Panel -->
+        <div class="timeline-panel">
+            <div class="timeline-header">
+                <span class="timeline-title">📈 24-Hour Traffic Pattern</span>
+            </div>
+            <div class="timeline-chart">
+                <canvas id="traffic-chart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Custom Tooltip -->
+    <div class="custom-tooltip" id="tooltip"></div>
+    
+    <!-- External Libraries -->
+    <!-- Leaflet.js -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Main Application Script -->
+    <script src="script.js"></script>
+</body>
+</html>
